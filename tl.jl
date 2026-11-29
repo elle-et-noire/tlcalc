@@ -346,8 +346,8 @@ braid(n, w, A=braidvar()) = (B=inv(A); T=Alg(n, -A^2 - B^2);
   prod(k -> k > 0 ? A + B*gen(T, k) : B + A*gen(T, -k), w; init=one(T)))
 jones(n, w, A=braidvar()) = (x=braid(n, w, A); divexact(tr(x), parent(x).loopwt) * (-A^3)^-sum(sign, w; init=0))
 
-scol(n, rows, mark='─') = [i in rows ? mark : ' ' for i in 1:n]
-vline!(c, i, j, s) = ((c[mod1(i, end)], c[mod1(j, end)])=s; c[mod1.((min(i, j)+1):(max(i, j)-1), end)].='│')
+scol(n, rows, mark=('─')) = [i in rows ? mark : ' ' for i in 1:n]
+vline!(c, i, j, s) = ((c[mod1(i, end)], c[mod1(j, end)])=s; c[mod1.((min(i, j)+1):(max(i, j)-1), end)].=('│'))
 capcols(g, h, ds, corners, n, o=0) = foldl(caps(g, n, o); init=[scol(h, 1:n)]) do cs, (i, j)
   k = cld(j-i, 2)
   append!(cs, (scol(h, ds) for _ in length(cs):k))
