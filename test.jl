@@ -258,6 +258,10 @@ end
   end
 
   @testset "Klein bottle sectors and reflections" begin
+    @test refl(4) == [2, 1, 4, 3]
+    @test refl(4; axis=1) == [4, 3, 2, 1]
+    @test_throws ArgumentError refl(3)
+
     _, n = poly(:n)
     sectors = kbsectors(2, n)
     A = AAlg(4, n)

@@ -13,9 +13,9 @@ struct Dgm{M,N}
   arcs::Tuple{Vararg{NTuple{3,Int}}}
   loops::Int
   hoops::Int
-  global mk(m, n, a, c=0, h=0) = new{m,n}(Tuple(sort!([Tuple(t) for t in a])), c, h)
+  Dgm(m, n, a, c=0, h=0) = new{m,n}(sort(NTuple{3,Int}.(Tuple(a))), c, h)
 end
-setloops(g, c) = mk(sizes(g)..., g.arcs, c, g.hoops)
+setloops(g::Dgm, c) = Dgm(sizes(g)..., g.arcs, c, g.hoops)
 arc(a, b, w) = a < b ? (a, b, w) : (b, a, -w)
 maparcs(f, g::Dgm) = (arc(f(a), f(b), w) for (a, b, w) in g.arcs)
 isplanar(g) = g.hoops == 0 && all(iszero ∘ last, g.arcs)
@@ -28,20 +28,20 @@ function Dgm{M,N}(arcs; loops=0, hoops=0) where {M,N}
   chk(loops ≥ 0 ≤ hoops, "loops < 0")
   chk(all(a < b && (a ≤ m < b || w in -1:0) for (a, b, w) in arcs) &&
     sort!([i for (a, b) in arcs for i in (a, b)]) == 1:(m+n), "arcs")
-  g = mk(m, n, arcs, loops, hoops)
+  g = Dgm(m, n, arcs, loops, hoops)
   chk(all(h -> caps(h) == caps(cychalf(h)), (g, g')), "crossed caps")
   t = last.(thrus(g, big(n)))
   chk(isempty(t) || hoops == 0 && issorted(t) && t[end]-t[1] < n, "defects/hoops") && g
 end
 straight(n, w=0, ks=1:n) = [(k, n+k, w) for k in ks]
-iddgm(n) = mk(n, n, straight(n))
+iddgm(n) = Dgm(n, n, straight(n))
 gendgm(n, i) = (chk(1 ≤ i ≤ n ≥ 2, "e$i ∉ TL_$n"); j=i%n+1;
-  mk(n, n, [[arc(i+k, j+k, i == n) for k in (0, n)]; straight(n, 0, setdiff(1:n, (i, j)))]))
+  Dgm(n, n, [[arc(i+k, j+k, i == n) for k in (0, n)]; straight(n, 0, setdiff(1:n, (i, j)))]))
 shift(n::Integer, s=1) = (chk(n > 0, "width ≤ 0"); (t, o)=fldmod(s, n);
-  mk(n, n, [(mod1(i+o, n), n+i, -t-(i+o > n)) for i in 1:n]))
+  Dgm(n, n, [(mod1(i+o, n), n+i, -t-(i+o > n)) for i in 1:n]))
 halves(n, d, a=false) =
   [cycmatch(in(c).(1:n)) for c in Oscar.combinations(1:n, (n-d)÷2) if iseven(n-d) && (a || all(c .≥ 2eachindex(c)))]
-dgms(m, n) = [mk(m, n, maparcs(i -> i ≤ m ? i : 2m+n+1-i, s)) for s in halves(m+n, 0)]
+dgms(m, n) = [Dgm(m, n, maparcs(i -> i ≤ m ? i : 2m+n+1-i, s)) for s in halves(m+n, 0)]
 function glue(A, B, f=identity)
   edges, counts = Dict(), [0, 0]
   for arcs in (A, B), (a, b, w) in arcs
@@ -53,7 +53,7 @@ function glue(A, B, f=identity)
   [(f(a), f(b), w) for (a, (b, w)) in edges if a < b], counts...
 end
 *(g::Dgm{M,N}, h::Dgm{N,P}) where {M,N,P} = ((a, c...)=glue(g.arcs, maparcs(i -> i+M, h), i -> i > M ? i-N : i);
-  mk(M, P, a, checked_add.(fields(g)[2:3], fields(h)[2:3], c)...))
+  Dgm(M, P, a, checked_add.(fields(g)[2:3], fields(h)[2:3], c)...))
 cut(g) = chkplanar(g) && (setloops(cychalf(g), g.loops), cychalf(g')')
 capends(g) = findall(==(')'), hword(g))
 capslides(e, s=2eachindex(e)) = [i for (a, b) in zip(s, e) for i in (b-1):-1:a]
@@ -61,7 +61,8 @@ transdgm(s::S, t::S) where S = (chkplanar(s, t); chk(s.loops ≤ t.loops, "loops
   setloops(prod(i -> gendgm(n, i), [capslides(capends(t)); reverse(capslides(capends(s)) .- 1)]; init=iddgm(n)), t.loops-s.loops))
 hword(g::Dgm) = (w=fill('|', width(g));
   for (a, b) in caps(g); w[a], w[mod1(b, end)] = '(', ')'; end; String(w))
-cychalf(g) = cycmatch(collect(g isa Dgm ? hword(g) : g) .== ')')
+cychalf(g::Dgm) = cychalf(hword(g))
+cychalf(w) = cycmatch(collect(w) .== ')')
 function cycmatch(c)
   n = length(c)
   chk(2sum(c) ≤ n, "excess ')'")
@@ -69,7 +70,7 @@ function cycmatch(c)
   for i in circshift(1:n, 1-argmin([0; cumsum(1 .- 2c)]))
     c[i] ? (j=pop!(st); push!(arcs, arc(j, i, j > i))) : push!(st, i)
   end
-  mk(n, length(st), [arcs; tuple.(st, n .+ eachindex(st), 0)])
+  Dgm(n, length(st), [arcs; tuple.(st, n .+ eachindex(st), 0)])
 end
 half(g::Dgm) = g
 half(w) = (g=cychalf(w); chk(hword(g) == w, "state $w") && g)
@@ -98,7 +99,7 @@ width(g, side=1) = sizes(g)[side]
 acting(W::Hom) = Hom(width(W), width(W), W)
 base_ring(T::Hom) = parent(getfield(T, 1))
 getproperty(T::Hom, k::Symbol) = cpcoef(getfield(T, k))
-fields(x) = getfield.((x,), 1:nfields(x))
+fields(x) = getfield.(Ref(x), 1:nfields(x))
 eqkey(x) = x isa Hom ? (typeof(x), objectid(base_ring(x)), fields(x)...) : fields(x)
 ==(P::Hom, Q::Hom) = eqkey(P) == eqkey(Q)
 samewt(A, B) = isequal(eqkey(A)[2:3], eqkey(B)[2:3])
@@ -203,7 +204,7 @@ function show(io::IO, x::Sum)
 end
 centralF(n, q) = (q=ascoef(q); T=Alg(n+2, q+inv(q)); c=Hom(n+2, n, T)("|"^n * "()");
   q^n * c' * prod(i -> 1-inv(q)*gen(T, i), [n:-1:1; 1:n]; init=one(T)) * c)
-adjoint(g::Dgm{M,N}) where {M,N} = mk(N, M, maparcs(i -> i ≤ M ? i+N : i-M, g), g.loops, g.hoops)
+adjoint(g::Dgm{M,N}) where {M,N} = Dgm(N, M, maparcs(i -> i ≤ M ? i+N : i-M, g), g.loops, g.hoops)
 adjoint(x::Sum) = (chk(!(x isa Vec), "Std adjoint"); P=x.space;
   termsum(Hom(reverse(sizes(P))..., P), (g', c) for (g, c) in x.coefs))
 coords(W, cols, rows=states(W)) = matrix(base_ring(W), [get(c, s, 0) for s in rows, c in cols])
@@ -216,7 +217,7 @@ function hombasis(V::Std, W::Std)
   A = acting(V)
   chk(isequal(A, acting(W)), "algebra mismatch")
   R, xs = chkfield(V), [one(A); gens(A)]
-  isaff(V) && push!(xs, width(V) == 0 ? A(mk(0, 0, (), 0, 1)) : shift(A))
+  isaff(V) && push!(xs, width(V) == 0 ? A(Dgm(0, 0, (), 0, 1)) : shift(A))
   m, n = Int.(dim.((W, V)))
   Iw, Iv = Oscar.identity_matrix.(Ref(R), (m, n))
   # F is flattened row by row.
@@ -261,13 +262,10 @@ tr(x::Endo, n=x.space.loopwt) = sum(x.coefs; init=zero(base_ring(x))) do (g, a)
   _, c, h = glue(g.arcs, straight(width(g), im))
   a * x.space.loopwt^c * base_ring(x)(n)^(h+g.hoops)
 end
-jw(T::Alg) = first(foldl(gens(T); init=(one(T), 0, 1)) do (x, a, b), e
-  a, b = b, T.loopwt*b-a
-  x-a*inv(b)*x*e*x, a, b
-end)
+jw(T::Alg) = first(foldl(gens(T); init=(one(T), 0, 1)) do (x, a, b), e; a, b = b, T.loopwt*b-a; x-a*inv(b)*x*e*x, a, b; end)
 ham(T::Algs) = -sum(gens(T); init=zero(T))
 transfer(A::AAlg{N}, a, b) where N = termsum(A,
-  (mk(N, N, [arc(i + !r[i]*N, (j = i%N+1) + r[j]*N, i == N) for i in 1:N]) =>
+  (Dgm(N, N, [arc(i + !r[i]*N, (j = i%N+1) + r[j]*N, i == N) for i in 1:N]) =>
     base_ring(A)(a^(N-k) * b^k) for r in Iterators.product(fill((false, true), N)...) for k in (count(r),)))
 partfn(L, N; resolved=false) = (chk(L > 0 ≤ N && iseven(L | N), "even L>0, even N≥0");
   (δ, n...)=gens(first(Oscar.polynomial_ring(QQ, resolved ? [:δ, :n] : :δ))); tr(transfer(AAlg(L, δ), 1, 1)^N, n...))
@@ -301,8 +299,8 @@ function matrix(W::KBSector, x::Endo)
 end
 mirror(g::Dgm, perm) = cycmatch(collect(hword(g))[perm] .== '(')
 offset(axis, n) = 2(Int(mod(axis, n÷2))-1)
-reflection(n, axis) = circshift(n:-1:1, offset(axis, n))
-refl(W::KBSector; axis=0) = kbmat(W, (reflection(width(W.A), axis) => 1,)) do perm, g, src
+refl(n::Integer; axis=0) = chk(n > 0 && iseven(n), "even N>0") && circshift(n:-1:1, offset(axis, n))
+refl(W::KBSector; axis=0) = kbmat(W, (refl(width(W.A); axis) => 1,)) do perm, g, src
   # Reflection exchanges the odd and even bounding defects of a marked face.
   mirror(g, perm), marksign(W, src, ((perm[a], k+1) for (a, k) in src))
 end
@@ -338,7 +336,7 @@ function kbpartfn(L, M, n; axis=0, resolved=false)
 end
 
 ⊗(g::Dgm{M,N}, h::Dgm{P,Q}) where {M,N,P,Q} = (chkplanar(g, h);
-  mk(M+P, N+Q, (maparcs(i -> i+(i>M)*P, g)..., maparcs(i -> i+M+(i>P)*N, h)...), checked_add(g.loops, h.loops)))
+  Dgm(M+P, N+Q, (maparcs(i -> i+(i>M)*P, g)..., maparcs(i -> i+M+(i>P)*N, h)...), checked_add(g.loops, h.loops)))
 ⊗(x::Sum, y::Sum) = ((P, Q)=(x.space, y.space); chk((P, Q) isa Tuple{Planar,Planar} && samewt(P, Q), "tensor mismatch");
   bilinear(⊗, Hom((sizes(P) .+ sizes(Q))..., P), x, y))
 braidvar() = last(Oscar.laurent_polynomial_ring(QQ, :A))
