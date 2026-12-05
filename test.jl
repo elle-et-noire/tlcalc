@@ -309,6 +309,12 @@ end
       @test P^2 == P && all(e -> iszero(e * P) && iszero(P * e), gens(T))
       @test tr(P) == cheb(δ, n) && tr(one(T)) == δ^n
     end
+    T = Alg(4, δ)
+    for m in 0:4
+      @test jw(T, m) == jw(Alg(m, δ)) ⊗ one(Alg(4-m, δ))
+    end
+    @test_throws ArgumentError jw(T, -1)
+    @test_throws ArgumentError jw(T, 5)
     for xs in (basis(Alg(4)), affgens(AAlg(4)))
       @test all(tr(x*y) == tr(y*x) for x in xs, y in xs)
     end

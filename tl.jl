@@ -404,7 +404,21 @@ function tr(x::Sum{<:Uncoiled}, w=x.space isa LoopQuotient ? x.space.affwt : x.s
   end
   torustrace(x, w)
 end
-jw(T::Alg) = first(foldl(gens(T); init=(one(T), 0, 1)) do (x, a, b), e; a, b = b, T.loopwt*b-a; x-a*inv(b)*x*e*x, a, b; end)
+"""
+    jw(T::Alg, m::Integer=width(T))
+
+Return the Jones–Wenzl projector on the leftmost `m` strands of `T`,
+with identity strands to its right. The valid range is `0 ≤ m ≤ width(T)`.
+"""
+function jw(T::Alg, m::Integer=width(T))
+  chk(0 ≤ m ≤ width(T), "projector width must be between 0 and $(width(T))")
+  P, coeff = one(T), zero(T.loopwt)
+  for i in 1:(Int(m)-1)
+    coeff = inv(T.loopwt - coeff)
+    P -= coeff * P * gen(T, i) * P
+  end
+  P
+end
 function jw(T::Uncoiled)
   es = filter!(!iszero, gens(T))
   isempty(es) && return one(T)
