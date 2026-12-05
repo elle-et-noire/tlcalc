@@ -1,7 +1,7 @@
 module TL
 import Base: +, -, *, ^, ==, isequal, hash, adjoint, show, one, zero, isone, iszero, parent, getproperty, checked_add, checked_mul
 import Oscar: Oscar, QQ, QQFieldElem, RingElem, base_ring, basis, dim, gen, gens, matrix, tr, divexact, is_exact_type, nullspace, kronecker_product as kron
-export Alg, AAlg, Hom, Std, base_ring, basis, dim, gen, gens, E, F, shift, draw, terms, centralF, matrix, gram, tr,
+export Alg, AAlg, PAlg, UAAlg, UPAlg, Hom, Std, base_ring, basis, dim, gen, gens, E, F, shift, draw, terms, centralF, matrix, gram, tr,
   jw, ham, transfer, ⊗, braid, jones, rad, quot, hombasis, momblocks, partfn, refl, kbsectors, pottsrow, kbpartfn
 const Scalar = Union{Integer,Rational,RingElem}
 chk(ok, msg) = ok || throw(ArgumentError(msg))
@@ -78,22 +78,73 @@ struct Hom{M,N,C,A,Q}; loopwt::C; affwt::C; end
 const Planar{M,N,C} = Hom{M,N,C,false,false}
 const Alg{N,C} = Planar{N,N,C}
 const AAlg{N,C} = Hom{N,N,C,true,false}
-const Algs = Union{Alg,AAlg}
+const PAlg{N,C} = Hom{N,N,C,true,:periodic}
+const UAType1{N,C} = Hom{N,N,C,true,:ua1}
+const UAType2{N,C} = Hom{N,N,C,true,:ua2}
+const UAAlg{N,C} = Union{UAType1{N,C},UAType2{N,C}}
+const UPType1{N,C} = Hom{N,N,C,true,:up1}
+const UPType2{N,C} = Hom{N,N,C,true,:up2}
+const UPAlg{N,C} = Union{UPType1{N,C},UPType2{N,C}}
+const Rotating{N,C} = Union{AAlg{N,C},UAAlg{N,C}}
+const Periodic = Union{PAlg,UPAlg}
+const Uncoiled = Union{UAAlg,UPAlg}
+const LoopQuotient = Union{UAType1,UPType1}
+const TwistQuotient = Union{UAType2,UPType2}
+const Restricted = Union{PAlg,Uncoiled}
+const Algs = Union{Alg,AAlg,Restricted}
 const Std{N,D,C,A} = Hom{N,D,C,A,true}
 hom(m, n, δ, a=false, q=false, p=one(parent(δ))) = Hom{chksz(m),chksz(n),typeof(δ),a,q}(cpcoef(δ), cpcoef(p))
 Hom(m, n, δ=last(Oscar.rational_function_field(QQ, :δ))) = hom(m, n, ascoef(δ))
 Hom(m, n, T::Hom, a=isaff(T)) = hom(m, n, T.loopwt, a)
 Alg(n, δ...) = Hom(n, n, δ...)
 AAlg(n, δ...) = Hom(n, n, Alg(n, δ...), true)
+PAlg(n, δ...) = hom(n, n, Alg(n, δ...).loopwt, true, :periodic)
+UAAlg(n, δ...; α=nothing, γ=nothing) = uncoiled(n, δ, false, α, γ)
+UPAlg(n, δ...; α=nothing, γ=nothing) = uncoiled(n, δ, true, α, γ)
+function uncoiled(n, δ, periodic, α, γ)
+  chk(n > 0, "width ≤ 0")
+  chk(isnothing(α) || iseven(n) && isnothing(γ), "α requires even width and no γ")
+  T = Alg(n, δ...)
+  R = base_ring(T)
+  if iseven(n) && isnothing(γ)
+    return hom(n, n, T.loopwt, true, periodic ? :up1 : :ua1, R(something(α, T.loopwt)))
+  end
+  p = R(something(γ, 1))
+  chk(Oscar.is_unit(p), "nonunit γ")
+  hom(n, n, T.loopwt, true, periodic ? :up2 : :ua2, p)
+end
 function Std(T::Algs, d; affwt=nothing)
   n, a = width(T), isaff(T)
   chk(0 ≤ d ≤ n && iseven(n-d), "defects $d/$n")
   chk(a || isnothing(affwt), "affwt on Alg")
-  p = base_ring(T)(something(affwt, d == 0 && a ? T.loopwt : 1))
-  chk(d == 0 || Oscar.is_unit(p), "nonunit affwt") && hom(n, d, T.loopwt, a, true, p)
+  p = base_ring(T)(something(affwt, stdweight(T, d)))
+  chk(d == 0 || Oscar.is_unit(p), "nonunit affwt")
+  W = hom(n, d, T.loopwt, a, true, p)
+  chk(!(T isa Uncoiled) || descends(T, W), "standard module does not descend to this algebra") && W
+end
+stdweight(T, d) = d == 0 && isaff(T) ? T.loopwt : 1
+function stdweight(T::Uncoiled, d)
+  d == 0 && return T.affwt
+  d == 1 && (T isa UAAlg || width(T) > 1) ? inv(T.affwt) : 1
+end
+turnstep(n) = 1 + isodd(n)
+turnstep(T::Uncoiled) = T isa UPAlg ? turnstep(width(T)) : 1
+hoopstep(T::Uncoiled) = T isa UPAlg ? 2 : 1
+turnweight(T::LoopQuotient) = one(base_ring(T))
+turnweight(T::TwistQuotient) = T.affwt
+function descends(T::Algs, W::Std)
+  n, d = sizes(W)
+  isaff(T) == isaff(W) && width(T) == n && samewt(T, W) || return false
+  T isa Uncoiled || return true
+  d == n && T isa UPAlg && return true
+  d == 0 && return T isa LoopQuotient && W.affwt^hoopstep(T) == T.affwt^hoopstep(T)
+  # The paper's Ω is shift(n, -1), which acts by the inverse twist.
+  isone((W.affwt^d * turnweight(T))^turnstep(T))
 end
 isaff(::Hom{M,N,C,A}) where {M,N,C,A} = A
+hasrotation(T) = T isa Rotating
 atwidth(W::Hom, m) = hom(m, width(W, 2), W.loopwt, isaff(W), W isa Std, W.affwt)
+atwidth(T::Restricted, m) = T
 sizes(::Union{Dgm{M,N},Hom{M,N}}) where {M,N} = (M, N)
 width(g, side=1) = sizes(g)[side]
 acting(W::Hom) = Hom(width(W), width(W), W)
@@ -103,10 +154,17 @@ fields(x) = getfield.(Ref(x), 1:nfields(x))
 eqkey(x) = x isa Hom ? (typeof(x), objectid(base_ring(x)), fields(x)...) : fields(x)
 ==(P::Hom, Q::Hom) = eqkey(P) == eqkey(Q)
 samewt(A, B) = isequal(eqkey(A)[2:3], eqkey(B)[2:3])
-canact(A, B) = !(A isa Std) && isaff(A) == isaff(B) && samewt(A, B)
+function canact(A, B)
+  B isa Restricted && return isequal(A, B)
+  A isa Restricted && return B isa Std && descends(A, B)
+  !(A isa Std) && isaff(A) == isaff(B) && samewt(A, B)
+end
 show(io::IO, W::Std) = print(io, "Std($(acting(W)), $(width(W, 2))", isaff(W) ? "; affwt=$(W.affwt)" : "", ")")
 show(io::IO, T::Hom{M,N}) where {M,N} =
   print(io, isaff(T) ? "Affine " : "", M == N ? "TL_$N" : "Hom($M, $N)", "($(T.loopwt)) over ", base_ring(T))
+show(io::IO, T::PAlg) = print(io, "PAlg($(width(T)), $(T.loopwt)) over ", base_ring(T))
+show(io::IO, T::Uncoiled) = print(io, T isa UAAlg ? "UAAlg" : "UPAlg", "($(width(T)), $(T.loopwt); ",
+  T isa LoopQuotient ? "α" : "γ", "=$(T.affwt)) over ", base_ring(T))
 
 struct Sum{P<:Hom}; space::P; coefs::Dict; end
 const Vec = Sum{<:Std}
@@ -115,6 +173,18 @@ isequal(x::Union{Hom,Sum}, y::Union{Hom,Sum}) = isequal(eqkey(x), eqkey(y))
 hash(x::Union{Hom,Sum}, h::UInt) = hash(eqkey(x), h)
 parent(x::Sum) = x.space
 terms(x::Sum) = [g => cpcoef(c) for (g, c) in x.coefs if !iszero(c)]
+isperiodic(g::Dgm{N,N}) where N = iseven(wind(g, g.hoops)) &&
+  (any(t -> t[2] ≤ N, g.arcs) || g.hoops == 0 && all(t -> t[2]-t[1] == N && iszero(t[3]), g.arcs))
+function uncoil(g::Dgm{N,N}, step, hoops=1) where N
+  ws = (w for (a, b, w) in g.arcs if a ≤ N < b)
+  if isempty(ws)
+    h = g.hoops % hoops
+    return Dgm(N, N, g.arcs, 0, h), g.hoops-h, false
+  end
+  k = step * fld(-maximum(ws), step)
+  # The paper's Ω is shift(N, -1) in our boundary convention.
+  Dgm(N, N, ((a, b, w+(a ≤ N < b)*k) for (a, b, w) in g.arcs)), -k, true
+end
 function termsum(T::Hom{M,N,C}, ts=(), cs=Dict{Dgm{M,N},C}()) where {M,N,C}
   δ, p = fields(T)
   for (g, c) in ts
@@ -123,9 +193,15 @@ function termsum(T::Hom{M,N,C}, ts=(), cs=Dict{Dgm{M,N},C}()) where {M,N,C}
       # A right cap comes last in the sorted arcs and consumes two defects.
       N > 0 && g.arcs[end][1] > M && continue
       k = g.hoops - sum(t -> (t[2]>M)*t[3], g.arcs; init=0)
-      c *= (k < 0 ? inv(p) : p)^abs(k)
+      g = cychalf(g)
+    elseif T isa Uncoiled
+      g, k, through = uncoil(g, turnstep(T), hoopstep(T))
+      !through && T isa TwistQuotient && continue
+      through && T isa LoopQuotient && (k = 0)
+    else
+      g, k = setloops(g, 0), 0
     end
-    g = T isa Std ? cychalf(g) : setloops(g, 0)
+    iszero(k) || (c *= (k < 0 ? inv(p) : p)^abs(k))
     c += get(cs, g, 0)
     is_exact_type(typeof(c)) && iszero(c) ? delete!(cs, g) : (cs[g] = c)
   end
@@ -133,6 +209,7 @@ function termsum(T::Hom{M,N,C}, ts=(), cs=Dict{Dgm{M,N},C}()) where {M,N,C}
 end
 zero(T::Hom) = termsum(T)
 (T::Hom)(g, c=1) = (g=half(g); chk(sizes(g) == sizes(T), "sizes differ"); isaff(T) || chkplanar(g);
+  T isa Periodic && chk(isperiodic(g), "not periodic");
   termsum(T, ((g, base_ring(T)(c)),)))
 (T::Algs)(c::Scalar) = T(iddgm(width(T)), c)
 one(T::Algs) = T(1)
@@ -146,10 +223,36 @@ gendgms(n, a) = gendgm.(n, 1:(n-!(a&&n>1)))
 E(T::Algs) = prod(gens(T)[2:2:end]; init=one(T))
 F(T::Algs) = prod(gens(T)[1:2:end]; init=one(T))
 states(W::Hom) = W isa Std ? halves(sizes(W)..., isaff(W)) : dgms(sizes(W)...)
-basis(T::Union{Planar,Std}) = T.(states(T))
-shift(A::AAlg, s=1) = A(shift(width(A), s))
+basis(T::Union{Planar,Std,Uncoiled}) = T.(states(T))
+basis(T::PAlg) = (chk(width(T) ≤ 1, "infinite-dimensional PAlg"); [one(T)])
+function states(T::Uncoiled; rotations=hasrotation(T))
+  n = width(T)
+  ds = [iddgm(n)]
+  rotations && append!(ds, (shift(n, s) for s in 1:n-1))
+  for d in n%2:2:(n-2)
+    d == 0 && T isa TwistQuotient && continue
+    append!(ds, quotientdiagrams(n, d, T isa UPAlg))
+  end
+  ds
+end
+function quotientdiagrams(n, d, periodic)
+  hs = halves(n, d, true)
+  step = periodic ? turnstep(n) : 1
+  mids = d == 0 ? (iddgm(0),) : (shift(d, s) for s in 0:(step*d-1))
+  diagrams = (u*m*v' for m in mids for u in hs for v in hs)
+  d == 0 && periodic && return (Dgm(n, n, g.arcs, 0, mod(wind(g), 2)) for g in diagrams)
+  (first(uncoil(g, step)) for g in diagrams if !periodic || iseven(wind(g)))
+end
+shift(A::Rotating, s=1) = A(shift(width(A), s))
 dim(T::Union{Planar,Std}) = ((n, d)=T isa Std ? sizes(T) : (sum(sizes(T)), 0); (b, k)=(big(n), (n-d)÷2);
   iseven(n-d) * (binomial(b, k) - !isaff(T) * binomial(b, k-1)))
+dim(T::Union{AAlg,PAlg}) = T isa PAlg && width(T) ≤ 1 ? 1 : Inf
+function dim(T::Uncoiled)
+  n = width(T)
+  b = binomial(big(n-1), n÷2)^2
+  T isa UAAlg && return (n+4*(T isa LoopQuotient))*b
+  isodd(n) ? n*b-(n-1) : (n÷2+4*(T isa UPType1))*b-(n÷2-1)
+end
 
 +(x::Sum, y::Sum) = (chk(isequal(x.space, y.space), "parents differ"); termsum(x.space, y.coefs, copy(x.coefs)))
 *(c::Scalar, x::Sum) = termsum(x.space, (g, base_ring(x)(c)*b) for (g, b) in x.coefs)
@@ -169,8 +272,20 @@ isequal(::Scalar, ::Sum) = false
 ==(x::Sum, c::Scalar) = iszero(c) ? iszero(x) : x isa Endo && (try x == x.space(c) catch; false end)
 ==(c::Scalar, x::Sum) = x == c
 (T::Union{Std,AAlg})(x::Sum) = (P=x.space;
-  chk(sizes(P) == sizes(T) && (T isa Std ? canact(P, T) : P isa Alg && samewt(P, T)), "spaces differ");
+  chk(sizes(P) == sizes(T) && (T isa Std ? canact(P, T) : P isa Union{Alg,PAlg,AAlg} && samewt(P, T)), "spaces differ");
   termsum(T, x.coefs))
+function agrees(T::UAAlg, P::UPAlg)
+  (T isa LoopQuotient) == (P isa LoopQuotient) || return false
+  k = T isa LoopQuotient ? hoopstep(P) : turnstep(P)
+  T.affwt^k == P.affwt^k
+end
+function (T::Restricted)(x::Endo)
+  P = parent(x)
+  chk(sizes(P) == sizes(T) && samewt(P, T), "spaces differ")
+  chk(!(P isa Uncoiled) || isequal(P, T) || T isa UAAlg && P isa UPAlg && agrees(T, P), "parents differ")
+  T isa Periodic && chk(all(isperiodic, keys(x.coefs)), "not periodic")
+  termsum(T, x.coefs)
+end
 
 function shortword(g::Dgm{N,N}, a) where N
   q, es = [iddgm(N)], gendgms(N, a)
@@ -207,19 +322,26 @@ end
 centralF(n, q) = (q=ascoef(q); T=Alg(n+2, q+inv(q)); c=Hom(n+2, n, T)("|"^n * "()");
   q^n * c' * prod(i -> 1-inv(q)*gen(T, i), [n:-1:1; 1:n]; init=one(T)) * c)
 adjoint(g::Dgm{M,N}) where {M,N} = Dgm(N, M, maparcs(i -> i ≤ M ? i+N : i-M, g), g.loops, g.hoops)
+adjoint(T::Union{LoopQuotient,PAlg}) = T
+adjoint(T::TwistQuotient) = (T isa UAAlg ? UAAlg : UPAlg)(width(T), T.loopwt; γ=inv(T.affwt))
 adjoint(x::Sum) = (chk(!(x isa Vec), "Std adjoint"); P=x.space;
-  termsum(Hom(reverse(sizes(P))..., P), (g', c) for (g, c) in x.coefs))
+  termsum(P isa Restricted ? P' : Hom(reverse(sizes(P))..., P), (g', c) for (g, c) in x.coefs))
 coords(W, cols, rows=states(W)) = matrix(base_ring(W), [get(c, s, 0) for s in rows, c in cols])
 matrix(W::Std, x::Sum) = coords(atwidth(W, width(x.space)), ((x*v).coefs for v in basis(W)))
+function matrix(T::Uncoiled, x::Endo)
+  chk(isequal(T, parent(x)), "parents differ")
+  ds = states(T)
+  coords(T, ((x*T(g)).coefs for g in ds), ds)
+end
 gram(W::Std{N,D}) where {N,D} = reduce(vcat, matrix(W, Hom(D, N, W)(s')) for s in states(W))
 
 chkfield(R) = R isa Hom ? chkfield(base_ring(R)) : chk(R isa Oscar.Field && is_exact_type(Oscar.elem_type(R)), "need exact field") && R
 kernel(M) = eachcol(last(nullspace(M)))
-function hombasis(V::Std, W::Std)
-  A = acting(V)
-  chk(isequal(A, acting(W)), "algebra mismatch")
-  R, xs = chkfield(V), [one(A); gens(A)]
-  isaff(V) && push!(xs, width(V) == 0 ? A(Dgm(0, 0, (), 0, 1)) : shift(A))
+hombasis(V::Std, W::Std) = hombasis(acting(V), V, W)
+function hombasis(T::Algs, V::Std, W::Std)
+  chk(descends(T, V) && descends(T, W), "algebra mismatch")
+  R, xs = chkfield(T), [one(T); gens(T)]
+  hasrotation(T) && push!(xs, width(T) == 0 ? T(Dgm(0, 0, (), 0, 1)) : shift(T))
   m, n = Int.(dim.((W, V)))
   Iw, Iv = Oscar.identity_matrix.(Ref(R), (m, n))
   # F is flattened row by row.
@@ -259,14 +381,48 @@ function momblocks(V::Union{Std,Quot}, x::Endo; primrt=nothing, phase=nothing)
   [(; k, eigenvalue=λ, basis=B, matrix=Oscar.solve(B, M*B; side=:right))
    for k in 0:(n-1) for λ in (p*z^k,) for (r, B) in (nullspace(U-λ),) if r > 0]
 end
-# On the torus, im records crossings of the closing seam.
-tr(x::Endo, n=x.space.loopwt) = sum(x.coefs; init=zero(base_ring(x))) do (g, a)
+function torusweight(g, δ, w, a=one(δ))
+  # The imaginary coordinate records crossings of the closing seam.
   _, c, h = glue(g.arcs, straight(width(g), im))
-  a * x.space.loopwt^c * base_ring(x)(n)^(h+g.hoops)
+  a * δ^c * w^(h+g.hoops)
+end
+torustrace(x, w) = sum((torusweight(g, x.space.loopwt, base_ring(x)(w), a) for (g, a) in x.coefs);
+                      init=zero(base_ring(x)))
+tr(x::Sum{<:Union{Alg,AAlg,PAlg}}, w=x.space.loopwt) = torustrace(x, w)
+function tr(x::Sum{<:Uncoiled}, w=x.space isa LoopQuotient ? x.space.affwt : x.space.loopwt)
+  T = parent(x)
+  n, δ = width(T), T.loopwt
+  w = base_ring(T)(w)
+  # A full turn is a Dehn twist of the closure and preserves its loop weight.
+  turn = turnweight(T)^turnstep(T) - 1
+  hoops = T isa LoopQuotient ? w^hoopstep(T) - T.affwt^hoopstep(T) : one(w)
+  for d in n%2:2:(hasrotation(T) ? n : n-2)
+    relation = d == 0 ? hoops : turn
+    iszero(relation) && continue
+    chk(all(g -> iszero(torusweight(g, δ, w, relation)), quotientdiagrams(n, d, T isa UPAlg)),
+        "homogeneous Markov trace does not descend to this algebra")
+  end
+  torustrace(x, w)
 end
 jw(T::Alg) = first(foldl(gens(T); init=(one(T), 0, 1)) do (x, a, b), e; a, b = b, T.loopwt*b-a; x-a*inv(b)*x*e*x, a, b; end)
+function jw(T::Uncoiled)
+  es = filter!(!iszero, gens(T))
+  isempty(es) && return one(T)
+  chkfield(T)
+  ds = states(T; rotations=false)  # Identity followed by lower through-line ranks.
+  bs = T.(ds)
+  function block(products)
+    cols = getfield.(products, :coefs)
+    rows = Set(g for col in cols for g in keys(col))
+    coords(T, cols, rows)
+  end
+  M = reduce(vcat, (block(ps) for e in es for ps in (Ref(e).*bs, bs.*Ref(e))))
+  ok, c = Oscar.can_solve_with_solution(M[:, 2:end], -M[:, 1:1]; side=:right)
+  chk(ok, "Jones–Wenzl projector does not exist")
+  one(T) + termsum(T, zip(ds[2:end], c))
+end
 ham(T::Algs) = -sum(gens(T); init=zero(T))
-transfer(A::AAlg{N}, a, b) where N = termsum(A,
+transfer(A::Rotating{N}, a, b) where N = termsum(A,
   (Dgm(N, N, [arc(i + !r[i]*N, (j = i%N+1) + r[j]*N, i == N) for i in 1:N]) =>
     base_ring(A)(a^(N-k) * b^k) for r in Iterators.product(fill((false, true), N)...) for k in (count(r),)))
 partfn(L, N; resolved=false) = (chk(L > 0 ≤ N && iseven(L | N), "even L>0, even N≥0");

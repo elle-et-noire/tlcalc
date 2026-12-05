@@ -132,6 +132,85 @@ end
     @test all(U*e[i]*V == e[mod1(i+1, n)] for i in 1:n)
   end
 
+  @testset "Uncoiled periodic quotients" begin
+    for (n, opts, k, w, size) in ((3, (; γ=2), 1, 4, 10),
+                                  (4, (; α=0), 1, 1, 53),
+                                  (4, (; α=3), 1, 1, 53),
+                                  (4, (; γ=2), 1, 2, 17),
+                                  (5, (; γ=2), 3, 4, 176),
+                                  (6, (; γ=2), 2, 2, 298))
+      A, T = AAlg(n, 2), UPAlg(n, 2; opts...)
+      es = gens(T)
+      e0 = es[end]
+      cycle = prod([reverse(es[1:end-1]); e0])
+      @test e0 * cycle^k == w * e0
+      @test (e0 * cycle^k)' == (cycle')^k * e0'
+      @test prod([e0; es[1:end-1]])^k * e0 == inv(QQ(w)) * e0
+      @test length(unique(basis(T))) == dim(T) == size
+      @test T(gen(A, n)) == e0
+      @test_throws ArgumentError T(shift(A, 2))
+      @test_throws ArgumentError T(shift(A) * gen(A, n))
+      @test all(T(x*y) == T(x)*T(y) for x in gens(A) for y in gens(A))
+      if haskey(opts, :α)
+        @test E(T)*F(T)*E(T) == opts.α^2 * E(T)
+        @test F(T)*E(T)*F(T) == opts.α^2 * F(T)
+        @test !iszero(E(T)*F(T))
+      elseif iseven(n)
+        @test iszero(E(T)) && iszero(F(T))
+      end
+    end
+  end
+
+  @testset "Affine and periodic algebra families" begin
+    A, P = AAlg(3, 3), PAlg(3, 3)
+    U, T = UAAlg(3, 3; γ=2), UPAlg(3, 3; γ=2)
+    @test isinf(dim(A)) && isinf(dim(P))
+    @test dim(PAlg(0, 3)) == length(basis(PAlg(0, 3))) == 1
+    @test !applicable(shift, P) && !applicable(shift, T)
+    @test_throws ArgumentError P(shift(A, 2))
+    @test_throws ArgumentError P(shift(A)*gen(A, 1))
+    @test_throws ArgumentError P(one(T))
+    @test_throws ArgumentError T(one(U))
+    @test_throws ArgumentError UAAlg(3, 3)(one(T))
+    e = gen(A, 3)
+    wound = shift(A, -6)*e
+    @test A(P(wound)) == wound && P(wound) != P(e)
+    @test T(P(wound)) == 4 * T(e)
+    @test U(T(P(wound))) == U(wound)
+    @test tr(P(wound), 2) == tr(wound, 2)
+    @test shift(U, -3) == 2 * one(U)
+    @test shift(U, 3) == (1//2) * one(U)
+    @test shift(U)' == shift(U', -1)
+    @test all(U(x*y) == U(x)*U(y) for x in [gens(A); shift(A)] for y in gens(A))
+
+    for (B, expected) in ((UAAlg(1, 3; γ=2), 1), (U, 12), (UAAlg(4, 3; α=0), 72),
+                           (UAAlg(4, 3; α=2), 72), (UAAlg(4, 3; γ=4), 36),
+                           (UAAlg(5, 3; γ=2), 180), (UAAlg(6, 3; γ=2), 600))
+      @test length(unique(basis(B))) == dim(B) == expected
+    end
+    U0, T0 = UAAlg(4, 3; α=0), UPAlg(4, 3; α=0)
+    @test !iszero(E(T0)*F(T0)) && iszero(U0(E(T0)*F(T0))) && !iszero(E(U0))
+    U2 = UAAlg(4, 3; α=2)
+    @test E(U2) * shift(U2, -1) * E(U2) == 2 * E(U2)
+    @test iszero(E(UAAlg(4, 3; γ=4)))
+    @test transfer(U2, 1, 2) == U2(transfer(AAlg(4, 3), 1, 2))
+    @test isone(matrix(U, one(U)))
+    @test tr(jw(U2)) == 2
+    @test_throws ArgumentError tr(one(U), 2)
+
+    V, W = Std(T, 1), Std(T, 1; affwt=-1//2)
+    @test Std(U, 1) == V && Std(P, 1; affwt=1//2) == V
+    @test_throws ArgumentError Std(U, 1; affwt=-1//2)
+    @test_throws ArgumentError Std(U, 3)
+    @test Std(UAAlg(3, 3; γ=8), 3; affwt=1//2).affwt == 1//2
+    @test isempty(hombasis(V, W))
+    @test length(hombasis(T, V, W)) == length(hombasis(P, V, W)) == 1
+    @test_throws ArgumentError hombasis(U, V, W)
+    J = jw(U)
+    @test J^2 == J && all(e -> iszero(e*J) && iszero(J*e), gens(U))
+    @test shift(U)*J == J*shift(U) && iszero(matrix(V, J))
+  end
+
   @testset "Affine standard modules" begin
     _, (q, n, ρ) = laurent(["q", "n", "rho"])
     A = AAlg(4, q+inv(q))
@@ -233,6 +312,59 @@ end
     for xs in (basis(Alg(4)), affgens(AAlg(4)))
       @test all(tr(x*y) == tr(y*x) for x in xs, y in xs)
     end
+  end
+
+  @testset "Uncoiled periodic Jones–Wenzl projectors" begin
+    for T in (UPAlg(1), UPAlg(2, 2; γ=1), UPAlg(3), UPAlg(3, 0; γ=2),
+              UPAlg(4, 3; α=0), UPAlg(4, 2; γ=2))
+      P = jw(T)
+      @test parent(P) == T && Dict(terms(P))[iddgm(TL.width(T))] == 1
+      @test P^2 == P && all(e -> iszero(e * P) && iszero(P * e), gens(T))
+    end
+    T = UPAlg(2, 2; α=3)
+    e, f = gens(T)
+    @test jw(T) == 1 + (2//5)*(e+f) - (1//5)*(e*f+f*e)
+    @test_throws ArgumentError jw(UPAlg(3, -2))
+  end
+
+  @testset "Uncoiled periodic representations and traces" begin
+    for (T, d, twist) in ((UPAlg(3, 3; γ=2), 1, 1//2), (UPAlg(4, 3; α=2), 0, 2),
+                          (UPAlg(4, 3; α=0), 2, 1), (UPAlg(4, 3; γ=4), 2, 1//2))
+      A = AAlg(TL.width(T), T.loopwt)
+      W = Std(T, d; affwt=twist)
+      V = Std(A, d; affwt=twist)
+      a, b = gens(A)[1:2]
+      x, y = T(a), T(b)
+      @test W == V && matrix(W, x) == matrix(V, a)
+      @test matrix(W, x*y) == matrix(W, x)*matrix(W, y)
+      @test matrix(T, x*y) == matrix(T, x)*matrix(T, y)
+      @test isone(matrix(T, one(T)))
+      P = jw(T)
+      @test iszero(matrix(W, P)) && tr(W, P) == 0
+      @test isone(tr(Std(T, TL.width(T)), P))
+    end
+    T = UPAlg(3, 3; γ=2)
+    @test Std(T, 1).affwt == 1//2
+    @test_throws ArgumentError Std(T, 1; affwt=1)
+    @test_throws ArgumentError matrix(Std(AAlg(3, 3), 1), gen(T, 1))
+    @test_throws ArgumentError Std(UPAlg(4, 3; γ=1), 0)
+    @test_throws ArgumentError matrix(T, gen(UPAlg(3, 3), 1))
+
+    for (T, w) in ((UPAlg(3, 3; γ=-1), 2), (UPAlg(4, 3; α=2), 2))
+      n = TL.width(T)
+      A = AAlg(n, T.loopwt)
+      e = gen(A, n)
+      wound = shift(A, -TL.turnstep(n)*n)*e
+      @test tr(T(wound), w) == tr(wound, w) == tr(e, w)
+      @test all(tr(x*y, w) == tr(y*x, w) for x in basis(T) for y in gens(T))
+      @test tr(jw(T), w) == cheb(w, n) - cheb(w, n-2)
+    end
+    T = UPAlg(4, 3; α=2)
+    @test tr(one(T)) == 16 && tr(one(T), -2) == 16
+    @test_throws ArgumentError tr(one(T), 3)
+    @test_throws ArgumentError tr(one(UPAlg(3, 3; γ=2)), 2)
+    @test_throws ArgumentError tr(one(UPAlg(4, 3; γ=1)), 0)
+    @test iszero(tr(one(UPAlg(4, 0; γ=2))))
   end
 
   @testset "Braids and the Jones polynomial" begin
