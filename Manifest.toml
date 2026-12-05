@@ -12,26 +12,28 @@ uuid = "ae81ac8f-d209-56e5-92de-9978fef736f9"
 version = "0.1.5+0"
 
 [[deps.AbstractAlgebra]]
-deps = ["Compat", "LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions", "SparseArrays"]
-git-tree-sha1 = "0cf4d60ca84d298ab63f45230e1f340077dc1e2b"
+deps = ["Compat", "LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions"]
+git-tree-sha1 = "a9ccacb521f082bc61a99e245f99dd2981f11d9c"
 registries = "General"
 uuid = "c3fe647b-3220-5bb0-a1ea-a7954cac585d"
-version = "0.50.5"
+version = "0.52.0"
 
     [deps.AbstractAlgebra.extensions]
     IJuliaExt = "IJulia"
+    SparseArraysExt = "SparseArrays"
     TestExt = "Test"
 
     [deps.AbstractAlgebra.weakdeps]
     IJulia = "7073ff75-c697-5162-941a-fcdaad2a7d2a"
+    SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
     Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [[deps.AlgebraicSolving]]
 deps = ["Distributed", "LinearAlgebra", "Logging", "Markdown", "Nemo", "Printf", "REPL", "Random", "StaticArrays", "msolve_jll"]
-git-tree-sha1 = "1380d6c367ca2abb3417cb245a5716e8194ee301"
+git-tree-sha1 = "716846d7abb72760a641ca03771d570e9cafd587"
 registries = "General"
 uuid = "66b61cbe-0446-4d5d-9090-1ff510639f9d"
-version = "0.10.6"
+version = "0.13.1"
 
 [[deps.ArgTools]]
 uuid = "0dad84c5-d112-42e6-8d28-ef12dabb789f"
@@ -119,10 +121,10 @@ version = "1.11.0"
 
 [[deps.DecFP]]
 deps = ["DecFP_jll", "Printf", "Random", "SpecialFunctions"]
-git-tree-sha1 = "3b98337b5b709548754973b9d79f4d5f2038c7cf"
+git-tree-sha1 = "3cf8deeba02a711fd5c9cf15e226326485583965"
 registries = "General"
 uuid = "55939f99-70c6-5e9b-8bb0-5071ed7d61fd"
-version = "1.4.2"
+version = "1.4.3"
 
 [[deps.DecFP_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -178,10 +180,10 @@ version = "1.11.0"
 
 [[deps.GAP]]
 deps = ["AbstractAlgebra", "Artifacts", "BinaryWrappers", "Downloads", "FileWatching", "GAP_jll", "GAP_lib_jll", "GAP_pkg_ace_jll", "GAP_pkg_anupq_jll", "GAP_pkg_browse_jll", "GAP_pkg_caratinterface_jll", "GAP_pkg_cddinterface_jll", "GAP_pkg_cohomolo_jll", "GAP_pkg_crypting_jll", "GAP_pkg_curlinterface_jll", "GAP_pkg_cvec_jll", "GAP_pkg_datastructures_jll", "GAP_pkg_deepthought_jll", "GAP_pkg_digraphs_jll", "GAP_pkg_edim_jll", "GAP_pkg_ferret_jll", "GAP_pkg_float_jll", "GAP_pkg_fplsa_jll", "GAP_pkg_gauss_jll", "GAP_pkg_guava_jll", "GAP_pkg_io_jll", "GAP_pkg_json_jll", "GAP_pkg_juliainterface_jll", "GAP_pkg_kbmag_jll", "GAP_pkg_normalizinterface_jll", "GAP_pkg_nq_jll", "GAP_pkg_orb_jll", "GAP_pkg_profiling_jll", "GAP_pkg_semigroups_jll", "GAP_pkg_simpcomp_jll", "GAP_pkg_zeromqinterface_jll", "InteractiveUtils", "Libdl", "MacroTools", "Markdown", "REPL", "Random", "SHA", "Scratch", "Singular_jll", "lib4ti2_jll", "nauty_jll", "polymake_jll"]
-git-tree-sha1 = "d02bbf0a64584aea9c173996b22261344b513a79"
+git-tree-sha1 = "e464980579f28b9f4b417afdb0d1b150fa0c3d4a"
 registries = "General"
 uuid = "c863536a-3901-11e9-33e7-d5cd0df7b904"
-version = "0.17.11"
+version = "0.17.12"
 weakdeps = ["Nemo"]
 
     [deps.GAP.extensions]
@@ -343,10 +345,10 @@ version = "201.40000.1+0"
 
 [[deps.GAP_pkg_juliainterface_jll]]
 deps = ["Artifacts", "GAP_jll", "JLLWrappers", "Libdl"]
-git-tree-sha1 = "3d389149d89a9f1bd815a940eb91ab4c48b00793"
+git-tree-sha1 = "d8117411c8d5ae1442396d4370ba4a67085606ef"
 registries = "General"
 uuid = "ba154793-3a7d-51ee-8800-e295b0cf7374"
-version = "0.170400.5+0"
+version = "0.170400.6+0"
 
 [[deps.GAP_pkg_kbmag_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -425,22 +427,23 @@ version = "2.4.3"
 
 [[deps.HTTP]]
 deps = ["Base64", "CodecZlib", "Dates", "EnumX", "Logging", "PrecompileTools", "Random", "Reseau", "SHA", "TranscodingStreams", "URIs", "UUIDs", "Zlib_jll"]
-git-tree-sha1 = "48d59dc5887b523cc3c6d388f3ce79e51b67cc48"
+git-tree-sha1 = "1dadb5219f16dcca04c9eff1191f52dab9f1b882"
 registries = "General"
 uuid = "cd3eb016-35fb-5094-929b-558a96fad6f3"
-version = "2.16.0"
+version = "2.17.1"
 
 [[deps.Hecke]]
-deps = ["AbstractAlgebra", "Artifacts", "Dates", "Distributed", "FLINT_jll", "LinearAlgebra", "Nemo", "Pkg", "Printf", "Random", "RandomExtensions", "SparseArrays"]
-git-tree-sha1 = "a4125e60fe7b767df65740d5af1dee9a769ea27b"
+deps = ["AbstractAlgebra", "Artifacts", "Dates", "Distributed", "FLINT_jll", "LinearAlgebra", "Nemo", "Pkg", "Printf", "Random", "RandomExtensions"]
+git-tree-sha1 = "7c63aa918e520f30441812663468b99b1a402ce2"
 registries = "General"
 uuid = "3e1990a7-5d81-5526-99ce-9ba3ff248f21"
-version = "0.39.22"
-weakdeps = ["GAP", "Polymake"]
+version = "0.41.4"
+weakdeps = ["GAP", "Polymake", "SparseArrays"]
 
     [deps.Hecke.extensions]
     GAPExt = "GAP"
     PolymakeExt = "Polymake"
+    SparseArraysExt = "SparseArrays"
 
 [[deps.Hwloc_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl", "XML2_jll", "Xorg_libpciaccess_jll"]
@@ -619,10 +622,10 @@ version = "1.11.0"
 
 [[deps.LoggingExtras]]
 deps = ["Dates", "Logging"]
-git-tree-sha1 = "f00544d95982ea270145636c181ceda21c4e2575"
+git-tree-sha1 = "0edd032d77e7582cb40e13f6873d1bdb1c0fd013"
 registries = "General"
 uuid = "e6f89c97-d47a-5376-807f-9c37f3926c36"
-version = "1.2.0"
+version = "1.3.0"
 
 [[deps.METIS_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -664,10 +667,10 @@ uuid = "d7ed1dd3-d0ae-5e8e-bfb4-87a502085b8d"
 version = "500.900.100+0"
 
 [[deps.MacroTools]]
-git-tree-sha1 = "1e0228a030642014fe5cfe68c2c0a818f9e3f522"
+git-tree-sha1 = "8411b920f59d8c0e5bab56748e0619275dc13bbb"
 registries = "General"
 uuid = "1914dd2f-81c6-5fcd-8719-6d5c9610ff09"
-version = "0.5.16"
+version = "0.5.17"
 
 [[deps.Malt]]
 deps = ["Distributed", "Logging", "RelocatableFolders", "Serialization", "Sockets"]
@@ -718,11 +721,11 @@ uuid = "68e3532b-a499-55ff-9963-d1c0c0748b3a"
 version = "6.6.2"
 
 [[deps.Nemo]]
-deps = ["AbstractAlgebra", "FLINT_jll", "LinearAlgebra", "Random", "RandomExtensions", "SHA"]
-git-tree-sha1 = "9a1c91731d5127666be24468faf6da924fe71c3d"
+deps = ["AbstractAlgebra", "Compat", "FLINT_jll", "LinearAlgebra", "Random", "RandomExtensions", "SHA"]
+git-tree-sha1 = "35b8b32094c4e8f92d6381a35d19891ba2111f7f"
 registries = "General"
 uuid = "2edaba10-b0f1-5616-af89-8c11ac63239a"
-version = "0.56.2"
+version = "0.58.0"
 
 [[deps.NetworkOptions]]
 uuid = "ca575930-c2e3-43a9-ace4-1e988b2c1908"
@@ -772,10 +775,10 @@ version = "2.0.3"
 
 [[deps.Oscar]]
 deps = ["AbstractAlgebra", "AlgebraicSolving", "CodecZlib", "Compat", "Distributed", "GAP", "Hecke", "JSON", "JSON3", "LazyArtifacts", "Markdown", "Mongoc", "Nemo", "NetworkOptions", "Pkg", "Polymake", "ProgressMeter", "Random", "RandomExtensions", "Serialization", "Singular", "TOPCOM_jll", "TranscodingStreams", "UUIDs", "cohomCalg_jll", "f4ncgb_jll", "lib4ti2_jll"]
-git-tree-sha1 = "96a8d3a5398d9a318dd605b84fdb804924c26ee3"
+git-tree-sha1 = "d25eb8cb1c5c6dc3eba6daaa97433264dee4ab3e"
 registries = "General"
 uuid = "f1435218-dba5-11e9-1e4d-f1a5fab5fc13"
-version = "1.8.2"
+version = "1.9.0"
 
     [deps.Oscar.extensions]
     HomotopyContinuationExt = "HomotopyContinuation"
@@ -925,10 +928,10 @@ version = "1.0.1"
 
 [[deps.Reseau]]
 deps = ["NetworkOptions", "OpenSSL_jll", "PrecompileTools", "Random", "SHA"]
-git-tree-sha1 = "e3f752800e2037f4dfca55034679ccf4a41a3374"
+git-tree-sha1 = "3c0e6b275d112195668a5abd2d97093f9e0b1757"
 registries = "General"
 uuid = "802f3686-a58f-41ce-bb0c-3c43c75bba36"
-version = "1.7.1"
+version = "1.7.2"
 
 [[deps.SCIP_jll]]
 deps = ["Artifacts", "Bzip2_jll", "CompilerSupportLibraries_jll", "GMP_jll", "Ipopt_jll", "JLLWrappers", "Libdl", "Readline_jll", "Zlib_jll", "boost_jll"]
@@ -961,17 +964,17 @@ version = "1.11.0"
 
 [[deps.Singular]]
 deps = ["AbstractAlgebra", "BinaryWrappers", "CxxWrap", "FileWatching", "Libdl", "LinearAlgebra", "Nemo", "Pkg", "Random", "RandomExtensions", "Singular_jll", "lib4ti2_jll", "libsingular_julia_jll"]
-git-tree-sha1 = "430fe4001664ddc61d05f20b06632c7b23262515"
+git-tree-sha1 = "e9383467d2a443dcafe97cbeebe038f96df8345f"
 registries = "General"
 uuid = "bcd08a7b-43d2-5ff7-b6d4-c458787f915c"
-version = "0.28.19"
+version = "0.29.0"
 
 [[deps.Singular_jll]]
 deps = ["Artifacts", "FLINT_jll", "GMP_jll", "JLLWrappers", "Libdl", "MPFR_jll", "cddlib_jll"]
-git-tree-sha1 = "13f5cf2260f78518ef3eeae269b2f118cf204cc8"
+git-tree-sha1 = "19a0c46395058581568511eb78cf136dc3b49b19"
 registries = "General"
 uuid = "43d676ae-4934-50ba-8046-7a96366d613b"
-version = "404.101.510+0"
+version = "404.101.512+0"
 
 [[deps.Sockets]]
 uuid = "6462fe0b-24de-5631-8697-dd941f90decc"
@@ -997,10 +1000,10 @@ version = "2.9.2"
 
 [[deps.StaticArrays]]
 deps = ["LinearAlgebra", "PrecompileTools", "Random", "StaticArraysCore"]
-git-tree-sha1 = "c8bf24c3f713c724e7bceaf9d0bb6729dbd3c8cc"
+git-tree-sha1 = "e2d2ac3446375f17ddd340b197c2ea9fffbb6daa"
 registries = "General"
 uuid = "90137ffa-7385-5640-81b9-e52037218182"
-version = "1.9.25"
+version = "1.9.26"
 
     [deps.StaticArrays.extensions]
     StaticArraysChainRulesCoreExt = "ChainRulesCore"
@@ -1116,10 +1119,10 @@ version = "1.11.0"
 
 [[deps.XML2_jll]]
 deps = ["Artifacts", "LazyJLLWrappers", "Libdl", "Libiconv_jll", "Zlib_jll"]
-git-tree-sha1 = "1ee3caf112642386dc29e642a41353c1e36e6382"
+git-tree-sha1 = "23e76d5b9bfd8d95f4b33eab4ce964e724ce8534"
 registries = "General"
 uuid = "02c8fc9c-b97f-50b9-bbe4-9be30ff0a78a"
-version = "2.15.5"
+version = "2.15.6"
 
 [[deps.Xorg_libpciaccess_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl", "Zlib_jll"]
@@ -1215,10 +1218,10 @@ version = "3.5.5+1"
 
 [[deps.libsingular_julia_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl", "Singular_jll", "libcxxwrap_julia_jll"]
-git-tree-sha1 = "8d69b825ec76f44bc023121e8cab8449da7b2644"
+git-tree-sha1 = "93c54474790540004b70590fc62412d34ff3cf6e"
 registries = "General"
 uuid = "ae4fbd8f-ecdb-54f8-bbce-35570499b30e"
-version = "0.47.18+0"
+version = "0.47.19+0"
 
 [[deps.libsodium_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1236,10 +1239,10 @@ version = "0.3.3+0"
 
 [[deps.msolve_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "FLINT_jll", "GMP_jll", "JLLWrappers", "LLVMOpenMP_jll", "Libdl", "MPFR_jll", "OpenBLAS32_jll"]
-git-tree-sha1 = "21da134fda6d66544e52a958087c1ebccb1f395e"
+git-tree-sha1 = "f2e95e1858baffbbbb851bb8d34affbd73d3f27a"
 registries = "General"
 uuid = "6d01cc9a-e8f6-580e-8c54-544227e08205"
-version = "0.900.504+0"
+version = "0.1100.0+0"
 
 [[deps.nauty_jll]]
 deps = ["Artifacts", "GMP_jll", "JLLWrappers", "Libdl"]

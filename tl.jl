@@ -1,7 +1,7 @@
 module TL
 import Base: +, -, *, ^, ==, isequal, hash, adjoint, show, one, zero, isone, iszero, parent, getproperty, checked_add, checked_mul
 import Oscar: Oscar, QQ, QQFieldElem, RingElem, base_ring, basis, dim, gen, gens, matrix, tr, divexact, is_exact_type, nullspace, kronecker_product as kron
-export Alg, AAlg, Hom, Std, base_ring, basis, dim, gen, gens, shift, draw, terms, centralF, matrix, gram, tr,
+export Alg, AAlg, Hom, Std, base_ring, basis, dim, gen, gens, E, F, shift, draw, terms, centralF, matrix, gram, tr,
   jw, ham, transfer, ⊗, braid, jones, rad, quot, hombasis, momblocks, partfn, refl, kbsectors, pottsrow, kbpartfn
 const Scalar = Union{Integer,Rational,RingElem}
 chk(ok, msg) = ok || throw(ArgumentError(msg))
@@ -143,6 +143,8 @@ isone(x::Sum) = x == 1
 gen(T::Algs, i) = T(gendgm(width(T), i))
 gens(T::Algs) = T.(gendgms(width(T), isaff(T)))
 gendgms(n, a) = gendgm.(n, 1:(n-!(a&&n>1)))
+E(T::Algs) = prod(gens(T)[2:2:end]; init=one(T))
+F(T::Algs) = prod(gens(T)[1:2:end]; init=one(T))
 states(W::Hom) = W isa Std ? halves(sizes(W)..., isaff(W)) : dgms(sizes(W)...)
 basis(T::Union{Planar,Std}) = T.(states(T))
 shift(A::AAlg, s=1) = A(shift(width(A), s))
