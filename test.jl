@@ -9,7 +9,6 @@ ballot(n, d) = (k=(n-d)÷2; binomial(n, k) - binomial(n, k-1))
 pstd(n, d) = Std(Alg(n), d)
 poly(vars) = polynomial_ring(QQ, vars)
 laurent(vars) = laurent_polynomial_ring(QQ, vars)
-affgens(A) = [gens(A); shift(A); shift(A, -1)]
 cheb(δ, k) = k < 0 ? zero(δ) : k == 0 ? one(δ) : δ*cheb(δ, k-1) - cheb(δ, k-2)
 
 function checkblocks(f, V, x, blocks)
@@ -72,7 +71,7 @@ end
   end
 
   @testset "TL relations" for T in (Alg(4), AAlg(4))
-    es = gens(T)
+    es = tlgens(T)
     for (i, e) in pairs(es), (j, f) in pairs(es)
       d = abs(i-j)
       T isa AAlg && (d = min(d, 4-d))
@@ -124,12 +123,30 @@ end
 
   @testset "Affine Temperley–Lieb relations" for n in 3:4
     A = AAlg(n)
-    e = gens(A)
+    e = tlgens(A)
     U, V = shift(A), shift(A, -1)
     @test U * V == V * U == one(A)
     @test U^n ≠ one(A)
     @test U^2 * e[n-1] == prod(e[1:(n-1)])
     @test all(U*e[i]*V == e[mod1(i+1, n)] for i in 1:n)
+  end
+
+  @testset "Algebra generators" begin
+    A0 = AAlg(0, 3)
+    @test gens(A0) == [gen(A0, 1)] == [A0(TL.Dgm(0, 0, (), 0, 1))]
+    @test isempty(tlgens(A0)) && iszero(ham(A0)) && isone(E(A0)) && isone(F(A0))
+    for n in 1:4
+      for T in (AAlg(n, 3), UAAlg(n, 3; γ=2))
+        es, gs = tlgens(T), gens(T)
+        @test length(es) == (n == 1 ? 0 : n)
+        @test gs == [es; shift(T); shift(T, -1)]
+        @test gs == gen.(Ref(T), eachindex(gs))
+        @test ham(T) == -sum(es; init=zero(T))
+      end
+      for T in (Alg(n, 3), PAlg(n, 3), UPAlg(n, 3; γ=2))
+        @test gens(T) == tlgens(T) == gen.(Ref(T), eachindex(tlgens(T)))
+      end
+    end
   end
 
   @testset "Uncoiled periodic quotients" begin
@@ -150,7 +167,7 @@ end
       @test T(gen(A, n)) == e0
       @test_throws ArgumentError T(shift(A, 2))
       @test_throws ArgumentError T(shift(A) * gen(A, n))
-      @test all(T(x*y) == T(x)*T(y) for x in gens(A) for y in gens(A))
+      @test all(T(x*y) == T(x)*T(y) for x in tlgens(A) for y in tlgens(A))
       if haskey(opts, :α)
         @test E(T)*F(T)*E(T) == opts.α^2 * E(T)
         @test F(T)*E(T)*F(T) == opts.α^2 * F(T)
@@ -181,7 +198,7 @@ end
     @test shift(U, -3) == 2 * one(U)
     @test shift(U, 3) == (1//2) * one(U)
     @test shift(U)' == shift(U', -1)
-    @test all(U(x*y) == U(x)*U(y) for x in [gens(A); shift(A)] for y in gens(A))
+    @test all(U(x*y) == U(x)*U(y) for x in gens(A) for y in gens(A))
 
     for (B, expected) in ((UAAlg(1, 3; γ=2), 1), (U, 12), (UAAlg(4, 3; α=0), 72),
                            (UAAlg(4, 3; α=2), 72), (UAAlg(4, 3; γ=4), 36),
@@ -207,7 +224,7 @@ end
     @test length(hombasis(T, V, W)) == length(hombasis(P, V, W)) == 1
     @test_throws ArgumentError hombasis(U, V, W)
     J = jw(U)
-    @test J^2 == J && all(e -> iszero(e*J) && iszero(J*e), gens(U))
+    @test J^2 == J && all(e -> iszero(e*J) && iszero(J*e), tlgens(U))
     @test shift(U)*J == J*shift(U) && iszero(matrix(V, J))
   end
 
@@ -215,7 +232,7 @@ end
     _, (q, n, ρ) = laurent(["q", "n", "rho"])
     A = AAlg(4, q+inv(q))
     V = Std(A, 2; affwt=ρ)
-    xs = affgens(A)
+    xs = gens(A)
     e1, U = first(xs), xs[end-1]
     for d in (2, 4)
       @test all(U^4 * v == ρ^d * v for v in basis(Std(A, d; affwt=ρ)))
@@ -234,8 +251,8 @@ end
       @test g'' == g && (g * h)' == h' * g'
     end
     A = AAlg(4)
-    xs = affgens(A)
-    @test all(e' == e for e in gens(A)) && shift(A)' == shift(A, -1)
+    xs = gens(A)
+    @test all(e' == e for e in tlgens(A)) && shift(A)' == shift(A, -1)
     @test all((x*y)' == y'*x' for x in xs, y in xs)
   end
 
@@ -251,7 +268,7 @@ end
     for (d, w, v) in ((2, ρ, inv(ρ)), (4, ρ, inv(ρ)), (0, n, n))
       W, V = Std(A, d; affwt=w), Std(A, d; affwt=v)
       G = gram(W)
-      @test all(transpose(matrix(V, x))*G == G*matrix(W, x') for x in affgens(A))
+      @test all(transpose(matrix(V, x))*G == G*matrix(W, x') for x in gens(A))
     end
     # Graham–Lehrer degeneracy at ρ² = q^{±4}.
     @test det(gram(Std(A, 2; affwt=ρ))) == q^4 + inv(q)^4 - ρ^2 - inv(ρ)^2
@@ -272,7 +289,7 @@ end
     Wρ = Std(A, 2; affwt=4)
     Qρ = quot(Wρ)
     @test dim(Qρ) == 3 && iszero(Qρ(only(rad(Wρ))))
-    for (V, P, xs) in ((W, Q, gens(T)), (Wρ, Qρ, affgens(A)))
+    for (V, P, xs) in ((W, Q, gens(T)), (Wρ, Qρ, gens(A)))
       @test all(P(x*v) == matrix(P, x)*P(v) for x in xs, v in basis(V))
     end
   end
@@ -298,7 +315,7 @@ end
     W = Std(A, 0)
     Fs = hombasis(W, W)
     @test length(Fs) == 2 && rank(hcat((F[:, 1:1] for F in Fs)...)) == 2
-    @test all(matrix(W, x)*F == F*matrix(W, x) for F in Fs, x in affgens(A))
+    @test all(matrix(W, x)*F == F*matrix(W, x) for F in Fs, x in gens(A))
   end
 
   @testset "Markov trace and Jones–Wenzl projectors" begin
@@ -315,7 +332,7 @@ end
     end
     @test_throws ArgumentError jw(T, -1)
     @test_throws ArgumentError jw(T, 5)
-    for xs in (basis(Alg(4)), affgens(AAlg(4)))
+    for xs in (basis(Alg(4)), gens(AAlg(4)))
       @test all(tr(x*y) == tr(y*x) for x in xs, y in xs)
     end
   end
@@ -339,7 +356,7 @@ end
       A = AAlg(TL.width(T), T.loopwt)
       W = Std(T, d; affwt=twist)
       V = Std(A, d; affwt=twist)
-      a, b = gens(A)[1:2]
+      a, b = tlgens(A)[1:2]
       x, y = T(a), T(b)
       @test W == V && matrix(W, x) == matrix(V, a)
       @test matrix(W, x*y) == matrix(W, x)*matrix(W, y)
@@ -403,7 +420,7 @@ end
     _, n = poly(:n)
     sectors = kbsectors(2, n)
     A = AAlg(4, n)
-    e = gens(A)
+    e = tlgens(A)
     @test [(v.r, v.s, 2v.mu) for v in sectors] == [(0, 0, 2), (0, 1//2, 2(n^2-1)), (2, 0, n^2*(n^2-3)), (2, 1//2, (n^2-1)*(n^2-2))]
     for a in 0:1
       traces(x) = [tr(v.W, x; axis=a) for v in sectors]
@@ -414,7 +431,7 @@ end
     end
     @test tr(sectors[2].W, e[4]*e[2]) == n^2
     A = AAlg(8, 2)
-    es = gens(A)
+    es = tlgens(A)
     for (; W) in kbsectors(4, 2), a in (-1, 0, 1)
       P = refl(W; axis=a)
       R = pottsrow(W)
@@ -442,7 +459,7 @@ end
   @testset "Resolved torus trace" begin
     _, (δ, n) = poly([:δ, :n])
     A = AAlg(2, δ)
-    e, f = gens(A)
+    e, f = tlgens(A)
     @test tr(e, n) == tr(f, n) == δ
     @test tr(shift(A), n) == n
     @test tr(e*f, n) == n^2

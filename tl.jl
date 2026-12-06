@@ -1,7 +1,7 @@
 module TL
 import Base: +, -, *, ^, ==, isequal, hash, adjoint, show, one, zero, isone, iszero, parent, getproperty, checked_add, checked_mul
 import Oscar: Oscar, QQ, QQFieldElem, RingElem, base_ring, basis, dim, gen, gens, matrix, tr, divexact, is_exact_type, nullspace, kronecker_product as kron
-export Alg, AAlg, PAlg, UAAlg, UPAlg, Hom, Std, base_ring, basis, dim, gen, gens, E, F, shift, draw, terms, centralF, matrix, gram, tr,
+export Alg, AAlg, PAlg, UAAlg, UPAlg, Hom, Std, base_ring, basis, dim, gen, gens, tlgens, E, F, shift, draw, terms, centralF, matrix, gram, tr,
   jw, ham, transfer, ⊗, braid, jones, rad, quot, hombasis, momblocks, partfn, refl, kbsectors, pottsrow, kbpartfn
 const Scalar = Union{Integer,Rational,RingElem}
 chk(ok, msg) = ok || throw(ArgumentError(msg))
@@ -218,10 +218,26 @@ zero(x::Sum) = zero(x.space)
 iszero(x::Sum) = all(iszero, values(x.coefs))
 isone(x::Sum) = x == 1
 gen(T::Algs, i) = T(gendgm(width(T), i))
-gens(T::Algs) = T.(gendgms(width(T), isaff(T)))
+function gen(T::Rotating, i)
+  n = width(T)
+  n == 0 && i == 1 && return T(Dgm(0, 0, (), 0, 1))
+  m = n > 1 ? n : 0
+  n > 0 && i == m+1 && return shift(T)
+  n > 0 && i == m+2 && return shift(T, -1)
+  T(gendgm(n, i))
+end
+
+"""
+    tlgens(T)
+
+Return the local Temperley–Lieb generators `eᵢ` in site order.
+"""
+tlgens(T::Algs) = T.(gendgms(width(T), isaff(T)))
+gens(T::Algs) = tlgens(T)
+gens(T::Rotating) = width(T) == 0 ? [gen(T, 1)] : [tlgens(T); shift(T); shift(T, -1)]
 gendgms(n, a) = gendgm.(n, 1:(n-!(a&&n>1)))
-E(T::Algs) = prod(gens(T)[2:2:end]; init=one(T))
-F(T::Algs) = prod(gens(T)[1:2:end]; init=one(T))
+E(T::Algs) = prod(tlgens(T)[2:2:end]; init=one(T))
+F(T::Algs) = prod(tlgens(T)[1:2:end]; init=one(T))
 states(W::Hom) = W isa Std ? halves(sizes(W)..., isaff(W)) : dgms(sizes(W)...)
 basis(T::Union{Planar,Std,Uncoiled}) = T.(states(T))
 basis(T::PAlg) = (chk(width(T) ≤ 1, "infinite-dimensional PAlg"); [one(T)])
@@ -341,7 +357,6 @@ hombasis(V::Std, W::Std) = hombasis(acting(V), V, W)
 function hombasis(T::Algs, V::Std, W::Std)
   chk(descends(T, V) && descends(T, W), "algebra mismatch")
   R, xs = chkfield(T), [one(T); gens(T)]
-  hasrotation(T) && push!(xs, width(T) == 0 ? T(Dgm(0, 0, (), 0, 1)) : shift(T))
   m, n = Int.(dim.((W, V)))
   Iw, Iv = Oscar.identity_matrix.(Ref(R), (m, n))
   # F is flattened row by row.
@@ -420,7 +435,7 @@ function jw(T::Alg, m::Integer=width(T))
   P
 end
 function jw(T::Uncoiled)
-  es = filter!(!iszero, gens(T))
+  es = filter!(!iszero, tlgens(T))
   isempty(es) && return one(T)
   chkfield(T)
   ds = states(T; rotations=false)  # Identity followed by lower through-line ranks.
@@ -435,7 +450,7 @@ function jw(T::Uncoiled)
   chk(ok, "Jones–Wenzl projector does not exist")
   one(T) + termsum(T, zip(ds[2:end], c))
 end
-ham(T::Algs) = -sum(gens(T); init=zero(T))
+ham(T::Algs) = -sum(tlgens(T); init=zero(T))
 transfer(A::Rotating{N}, a, b) where N = termsum(A,
   (Dgm(N, N, [arc(i + !r[i]*N, (j = i%N+1) + r[j]*N, i == N) for i in 1:N]) =>
     base_ring(A)(a^(N-k) * b^k) for r in Iterators.product(fill((false, true), N)...) for k in (count(r),)))
