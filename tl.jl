@@ -552,7 +552,8 @@ function cols(g::Dgm{M,N}, h) where {M,N}
     foreach(bend!, [findall(pos .> dst); reverse(findall(pos .< dst))])
   elseif length(pos) == N
     s = dst[1]-pos[1]
-    append!(cs, fill(fill(s > 0 ? '╲' : '╱', N), abs(s)))
+    up, down = M == N ? ('🮨', '🮩') : ('╱', '╲')
+    append!(cs, fill(fill(s > 0 ? down : up, N), abs(s)))
   else
     lifted(i) = pos[mod1(i, end)] + fld(i-1, length(pos))*N
     while pos ≠ dst
